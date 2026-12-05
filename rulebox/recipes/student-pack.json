@@ -1,0 +1,50 @@
+{
+  "format": "rulebox-recipe",
+  "version": 1,
+  "name": "Student Pack",
+  "description": "Keeps coursework tidy: slides, assignments, research papers, course ZIPs and screenshots each get their own place.",
+  "author": "RuleBox",
+  "icon": "school",
+  "rules": [
+    {
+      "name": "Course material ZIPs",
+      "match": "all",
+      "conditions": [
+        {"field": "extension", "operator": "is", "value": "zip"},
+        {"field": "name", "operator": "matches", "value": "lecture|course|week|module|lab"}
+      ],
+      "actions": [
+        {"type": "extract", "folder": ""},
+        {"type": "move_extracted", "folder": "School/Course material/{original_name}"},
+        {"type": "trash"}
+      ]
+    },
+    {
+      "name": "Assignments & homework",
+      "match": "all",
+      "conditions": [{"field": "name", "operator": "matches", "value": "assignment|homework|essay|problem.?set"}],
+      "actions": [{"type": "move", "folder": "School/Assignments/{Year}"}]
+    },
+    {
+      "name": "Research papers",
+      "match": "all",
+      "conditions": [
+        {"field": "extension", "operator": "is", "value": "pdf"},
+        {"field": "content", "operator": "matches", "value": "\babstract\b"}
+      ],
+      "actions": [{"type": "move", "folder": "School/Papers"}]
+    },
+    {
+      "name": "Lecture slides",
+      "match": "all",
+      "conditions": [{"field": "kind", "operator": "is", "value": "Presentation"}],
+      "actions": [{"type": "move", "folder": "School/Slides/{Year}-{month}"}]
+    },
+    {
+      "name": "Screenshots",
+      "match": "all",
+      "conditions": [{"field": "name", "operator": "matches", "value": "^(screenshot|screen shot)"}],
+      "actions": [{"type": "move", "folder": "Screenshots/{Year}/{Month}"}]
+    }
+  ]
+}

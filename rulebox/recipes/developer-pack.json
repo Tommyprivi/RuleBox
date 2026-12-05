@@ -1,0 +1,55 @@
+{
+  "format": "rulebox-recipe",
+  "version": 1,
+  "name": "Developer Pack",
+  "description": "Cleans up a developer's Downloads: unpacks GitHub archives, files installers, datasets and snippets, and bins installers you no longer need.",
+  "author": "RuleBox",
+  "icon": "code",
+  "rules": [
+    {
+      "name": "Old installers to Trash",
+      "match": "all",
+      "conditions": [
+        {"field": "kind", "operator": "is", "value": "Installer"},
+        {"field": "modified", "operator": "older", "value": "30", "unit": "days"}
+      ],
+      "actions": [{"type": "trash"}]
+    },
+    {
+      "name": "Installers",
+      "match": "all",
+      "conditions": [{"field": "kind", "operator": "is", "value": "Installer"}],
+      "actions": [{"type": "move", "folder": "Installers"}]
+    },
+    {
+      "name": "GitHub source archives",
+      "match": "all",
+      "conditions": [
+        {"field": "extension", "operator": "is", "value": "zip"},
+        {"field": "name", "operator": "matches", "value": "-(main|master|develop)$"}
+      ],
+      "actions": [
+        {"type": "extract", "folder": "Code"},
+        {"type": "trash"}
+      ]
+    },
+    {
+      "name": "Datasets",
+      "match": "all",
+      "conditions": [{"field": "extension", "operator": "is", "value": "csv, parquet, jsonl, tsv, sqlite, db"}],
+      "actions": [{"type": "move", "folder": "Data/{Year}"}]
+    },
+    {
+      "name": "Code snippets",
+      "match": "all",
+      "conditions": [{"field": "kind", "operator": "is", "value": "Code"}],
+      "actions": [{"type": "move", "folder": "Code/Snippets/{Ext}"}]
+    },
+    {
+      "name": "Fonts",
+      "match": "all",
+      "conditions": [{"field": "kind", "operator": "is", "value": "Font"}],
+      "actions": [{"type": "move", "folder": "Design/Fonts"}]
+    }
+  ]
+}

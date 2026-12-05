@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RuleBox
+GenericName=Folder automation
+Comment=Automatically organize your folders with simple rules
+Exec=rulebox %F
+Icon=rulebox
+Terminal=false
+Categories=Utility;FileTools;
+Keywords=organize;files;folders;automation;hazel;sort;
+StartupWMClass=RuleBox

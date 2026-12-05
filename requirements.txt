@@ -1,0 +1,7 @@
+# Runtime dependencies (all permissively licensed: LGPL / MIT / BSD / HPND)
+PySide6-Essentials==6.12.1
+watchdog==7.1.1
+Send2Trash==2.2.0
+pypdf==7.2.0
+Pillow==13.0.0
+pynput==1.8.2

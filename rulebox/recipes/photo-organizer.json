@@ -1,0 +1,49 @@
+{
+  "format": "rulebox-recipe",
+  "version": 1,
+  "name": "Photo Organizer",
+  "description": "Sorts photos by the date they were taken (from EXIF), separates RAW files, iPhone shots, screenshots and videos.",
+  "author": "RuleBox",
+  "icon": "camera",
+  "rules": [
+    {
+      "name": "Screenshots",
+      "match": "all",
+      "conditions": [{"field": "name", "operator": "matches", "value": "^(screenshot|screen shot)"}],
+      "actions": [{"type": "move", "folder": "Pictures/Screenshots/{Year}"}]
+    },
+    {
+      "name": "RAW photos",
+      "match": "all",
+      "conditions": [{"field": "kind", "operator": "is", "value": "RAW photo"}],
+      "actions": [{"type": "move", "folder": "Photos/RAW/{Year}/{Month}"}]
+    },
+    {
+      "name": "iPhone photos",
+      "match": "all",
+      "conditions": [{"field": "camera", "operator": "contains", "value": "iPhone"}],
+      "actions": [
+        {"type": "rename", "pattern": "{Year}-{month}-{day} {original_name}"},
+        {"type": "move", "folder": "Photos/iPhone/{Year}/{Month}"}
+      ]
+    },
+    {
+      "name": "Photos by date taken",
+      "match": "all",
+      "conditions": [
+        {"field": "kind", "operator": "is", "value": "Image"},
+        {"field": "date_taken", "operator": "newer", "value": "36500", "unit": "days"}
+      ],
+      "actions": [
+        {"type": "rename", "pattern": "{Year}-{month}-{day} {original_name}"},
+        {"type": "move", "folder": "Photos/{Year}/{Month}"}
+      ]
+    },
+    {
+      "name": "Videos",
+      "match": "all",
+      "conditions": [{"field": "kind", "operator": "is", "value": "Video"}],
+      "actions": [{"type": "move", "folder": "Videos/{Year}/{Month}"}]
+    }
+  ]
+}
