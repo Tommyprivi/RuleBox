@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import unquote
 
-from .fileops import FileOpError, unique_path
+from .fileops import FileOpError, safe_move
 from .platform import IS_MAC, IS_WINDOWS
 
 
@@ -27,10 +27,8 @@ def restore(original: Path, deleted_after: float) -> Path:
 
 
 def _move_back(item: Path, original: Path) -> Path:
-    original.parent.mkdir(parents=True, exist_ok=True)
-    target = unique_path(original)
-    os.rename(item, target)
-    return target
+    # safe_move never replaces a file that took the old name, and handles other drives.
+    return safe_move(item, original.parent, original.name)
 
 
 def _mount_point(path: Path) -> Path:

@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 from typing import Iterator
 
+from .platform import IS_WINDOWS
+
 _INVALID_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 _ERROR_NOT_SAME_DEVICE = 17  # Windows error code for cross-drive rename
@@ -73,6 +75,44 @@ def _copy_exclusive(src: Path, wanted: Path) -> Path:
     raise AssertionError("unreachable")
 
 
+def rename_no_replace(src: Path, dst: Path) -> None:
+    """Atomic rename that raises FileExistsError instead of replacing an existing target.
+
+    Windows' rename already refuses to overwrite. On Linux/macOS rename silently replaces the target,
+    so files are hard-linked (fails if the name is taken) and then unlinked, and folders reserve the
+    name with mkdir first (rename may replace only an *empty* folder).
+    """
+    if IS_WINDOWS:
+        os.rename(src, dst)
+        return
+    if src.is_dir() and not src.is_symlink():
+        os.mkdir(dst)  # FileExistsError if taken
+        try:
+            os.rename(src, dst)
+        except OSError:
+            try:
+                os.rmdir(dst)
+            except OSError:
+                pass
+            raise
+        return
+    try:
+        if src.is_symlink():  # link() would follow it on macOS
+            raise OSError(errno.EPERM, "symlink")
+        os.link(src, dst)
+    except FileExistsError:
+        raise
+    except OSError as exc:
+        if _is_cross_device(exc):
+            raise
+        # File system without hard links (FAT/exFAT drives, some network shares): best effort.
+        if os.path.lexists(dst):
+            raise FileExistsError(errno.EEXIST, "File exists", str(dst)) from exc
+        os.rename(src, dst)
+        return
+    os.unlink(src)
+
+
 def safe_move(src: Path, dest_dir: Path, new_name: str | None = None) -> Path:
     """Move/rename src into dest_dir. Picks 'name (1).ext' if the name is taken. Returns the new path."""
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -81,13 +121,15 @@ def safe_move(src: Path, dest_dir: Path, new_name: str | None = None) -> Path:
     if str(wanted) == str(src):
         return src
     # Case-only rename in the same folder ("invoice.pdf" -> "Invoice.pdf").
-    if str(wanted).lower() == str(src).lower():
+    # Only when the target is missing or is this very file (case-insensitive disks); on case-sensitive
+    # Linux disks "Invoice.pdf" can be a different file that must not be replaced.
+    if str(wanted).lower() == str(src).lower() and (not wanted.exists() or os.path.samefile(src, wanted)):
         os.rename(src, wanted)
         return wanted
 
     for candidate in _candidates(wanted):
         try:
-            os.rename(src, candidate)  # atomic; on Windows fails if the target exists
+            rename_no_replace(src, candidate)
             return candidate
         except FileExistsError:
             continue

@@ -131,7 +131,10 @@ def test_date_conditions(tmp_path):
     os.utime(f, (forty_days_ago, forty_days_ago))
     assert rule_matches(Rule(conditions=[Condition("modified", "older", "30", "days")]), f)
     assert not rule_matches(Rule(conditions=[Condition("modified", "newer", "1", "weeks")]), f)
-    assert rule_matches(Rule(conditions=[Condition("created", "newer", "1", "hours")]), f)
+    # A fresh, untouched file: Linux has no creation date (falls back to modified) and macOS moves the
+    # creation date back when the modified date is set earlier, so only test "created" on a new file.
+    fresh = make(tmp_path, "new.log")
+    assert rule_matches(Rule(conditions=[Condition("created", "newer", "1", "hours")]), fresh)
 
 
 def test_render_name_tokens_and_safety(tmp_path):
@@ -261,3 +264,28 @@ def test_just_created_file_counts_as_recent_despite_clock_jitter(tmp_path):
     stamp = os.stat(f).st_mtime
     rule = Rule(conditions=[Condition("modified", "newer", "1", "hours")])
     assert rule_matches(rule, f, stamp - 0.001)
+
+
+# --- POSIX rename semantics ---------------------------------------------------- #
+@pytest.fixture
+def posix_rename(monkeypatch):
+    """Make os.rename behave like Linux/macOS (silently replaces the target) on any OS."""
+    from rulebox.core import fileops
+    monkeypatch.setattr(fileops, "IS_WINDOWS", False)
+    monkeypatch.setattr(fileops.os, "rename", os.replace)
+
+
+def test_posix_safe_move_never_overwrites(tmp_path, posix_rename):
+    make(tmp_path / "dest", "a.txt", b"old")
+    target = safe_move(make(tmp_path, "a.txt", b"new"), tmp_path / "dest")
+    assert target.name == "a (1).txt" and target.read_bytes() == b"new"
+    assert (tmp_path / "dest" / "a.txt").read_bytes() == b"old"
+
+
+def test_posix_undo_does_not_overwrite_new_file(tmp_path, engine, posix_rename):
+    rule = Rule(conditions=[Condition("extension", "is", "txt")], actions=[Action("move", folder="sub")])
+    batch, _ = engine.run(rule, make(tmp_path, "a.txt", b"original"), tmp_path)
+    make(tmp_path, "a.txt", b"arrived later")
+    engine.history.undo(batch.id)
+    assert (tmp_path / "a.txt").read_bytes() == b"arrived later"
+    assert (tmp_path / "a (1).txt").read_bytes() == b"original"
