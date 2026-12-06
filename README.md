@@ -1,117 +1,96 @@
-<div align="center">
+<p align="center">
+  <img src="assets/rulebox-128.png" width="72" alt="">
+</p>
 
-<img src="assets/rulebox-256.png" width="112" alt="RuleBox logo">
+<h1 align="center">RuleBox</h1>
 
-# RuleBox
+<p align="center">
+  The free, open-source, cross-platform alternative to Hazel.<br>
+  Rule-based file organization for Windows, macOS and Linux.
+</p>
 
-### The free, open-source, cross-platform alternative to Hazel.
+<p align="center">
+  <a href="https://github.com/Tommyprivi/RuleBox/releases/latest"><img src="https://img.shields.io/github/v/release/Tommyprivi/RuleBox?label=release&color=6366F1" alt="Latest release"></a>
+  <a href="https://github.com/Tommyprivi/RuleBox/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Tommyprivi/RuleBox/build.yml?branch=main&label=build" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Platforms">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
+</p>
 
-**Your Downloads folder, organized forever.** Create simple *IF → THEN* rules once, and RuleBox quietly sorts, renames, unzips and files everything for you on **Windows, macOS and Linux**. 100% offline. No account. No AI. No subscription.
+<p align="center">
+  <img src="docs/screenshots/hero.png" width="860" alt="RuleBox rules list">
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-6366F1.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-0EA5E9.svg)](#-download)
-[![Latest release](https://img.shields.io/github/v/release/Tommyprivi/RuleBox?color=22C55E&label=download)](https://github.com/Tommyprivi/RuleBox/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/Tommyprivi/RuleBox/build.yml?label=build)](https://github.com/Tommyprivi/RuleBox/actions)
-[![Downloads](https://img.shields.io/github/downloads/Tommyprivi/RuleBox/total?color=F59E0B)](https://github.com/Tommyprivi/RuleBox/releases)
+RuleBox watches the folders you choose and applies simple *if/then* rules to every new file: move, copy, rename, extract, or send to the Trash. It runs in the system tray, works fully offline, and every action can be undone.
 
-[**⬇️ Download**](#-download) · [Features](#-features) · [Rule Recipes](#-rule-recipes) · [Build from source](#-build-from-source) · [FAQ](#-faq)
+## Features
 
-<!-- Replace with a real screenshot or GIF: docs/screenshots/hero.gif -->
-<img src="docs/screenshots/hero.png" width="860" alt="RuleBox main window">
+- **Rules without scripting.** Match on extension, name (contains, starts/ends with, regex), file kind, size, created or modified date.
+- **Content and metadata matching.** Search the text of PDF, DOCX, ODT and plain-text files; match photos by EXIF camera model or date taken. Everything is parsed locally.
+- **Chained actions.** Run several steps in order, e.g. *extract ZIP → move contents → trash the archive*.
+- **Dynamic paths.** Tokens such as `{Year}`, `{Month}`, `{Ext}` and `{ParentFolder}` build destination folders on the fly; missing folders are created.
+- **Dry run.** *Test rule* lists what would happen to each file without touching anything.
+- **Undo.** Every operation is recorded in the Activity Log and can be reverted, including files sent to the Trash. Existing files are never overwritten.
+- **Magic Drop Zone.** A small always-on-top window (default shortcut <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>) that sorts whatever you drop on it.
+- **Rule Recipes.** Import and export rule sets as JSON. Three packs are built in.
 
-</div>
+<table>
+  <tr>
+    <td width="62%"><img src="docs/screenshots/rule-editor.png" alt="Rule editor"></td>
+    <td><img src="docs/screenshots/drop-zone.png" alt="Magic Drop Zone"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Rule editor with live preview</sub></td>
+    <td align="center"><sub>Magic Drop Zone</sub></td>
+  </tr>
+</table>
 
----
+<p align="center">
+  <img src="docs/screenshots/activity-log.png" width="860" alt="Activity Log with undo">
+</p>
 
-## ✨ Features
+## Download
 
-### 🧩 Visual rule builder
-Build rules like sentences: **IF** *extension is pdf* **AND** *name contains "invoice"* **THEN** *move to* `Documents/Invoices/{Year}`.
-Conditions: extension, name (contains / starts with / ends with / regex), file kind, size, created / modified date, **file content**, **camera model**, **date taken**.
+Pre-built binaries are attached to every [GitHub Release](https://github.com/Tommyprivi/RuleBox/releases/latest). No Python installation is required.
 
-<img src="docs/screenshots/rule-editor.png" width="720" alt="Rule editor">
+| Platform | File | Notes |
+|---|---|---|
+| Windows 10/11 | `RuleBox-<version>-Windows-Setup.exe` | Per-user install, no admin rights needed |
+| Windows 10/11 | `RuleBox-<version>-Windows-Portable.exe` | Single executable, nothing installed |
+| macOS 13+ (Apple Silicon) | `RuleBox-<version>-macOS-arm64.dmg` | Drag to Applications |
+| macOS 13+ (Intel) | `RuleBox-<version>-macOS-x86_64.dmg` | Drag to Applications |
+| Linux x86_64 | `RuleBox-<version>-x86_64.AppImage` | `chmod +x` and run (glibc 2.35+, e.g. Ubuntu 22.04) |
+| Debian / Ubuntu | `rulebox_<version>_amd64.deb` | `sudo apt install ./rulebox_*.deb` |
 
-### 🔍 Deep content & metadata matching
-RuleBox can look *inside* your files, completely offline:
-- **PDF, DOCX, ODT, TXT, Markdown, CSV…** — "if the text contains *Invoice* or *Amazon*, file it under Receipts".
-- **Photos (EXIF)** — match by camera model (`iPhone 15 Pro`, `Canon EOS R6`) and sort by the date the photo was **taken**, not copied.
+Binaries are not code-signed. On Windows, choose *More info → Run anyway* if SmartScreen appears. On macOS, right-click the app and choose *Open* the first time; the global shortcut needs *System Settings → Privacy & Security → Accessibility*. SHA-256 checksums are published with each release.
 
-### 🪄 Magic Drop Zone
-A tiny floating window that stays on top of everything. Press **Ctrl + Alt + Space** (or use the tray menu), drop a pile of messy files on it, and watch them fly to the right place.
-
-<img src="docs/screenshots/drop-zone.gif" width="420" alt="Magic Drop Zone">
-
-### 📅 Dynamic auto-subfolders
-Use tokens in folder names and file names. Missing folders are created for you.
+## Tokens
 
 | Token | Example | Token | Example |
 |---|---|---|---|
 | `{Year}` | `2026` | `{Ext}` | `pdf` |
 | `{Month}` | `December` | `{ParentFolder}` | `Downloads` |
-| `{month}` | `12` | `{camera}` | `iPhone 15 Pro` |
-| `{day}` | `05` | `{kind}` | `Document` |
-| `{date}` | `2026-12-05` | `{original_name}` | `IMG_0042` |
+| `{month}` | `12` | `{original_name}` | `IMG_0042` |
+| `{day}` | `06` | `{camera}` | `iPhone 15 Pro` |
+| `{date}` | `2026-12-06` | `{kind}` | `Document` |
 
-`Photos/{Year}/{Month}/` → `Photos/2026/December/IMG_0042.jpg`
+Date tokens use the photo's *date taken* when available, otherwise the file's modification date. `Photos/{Year}/{Month}` resolves to `Photos/2026/December`. Relative destinations are created inside the watched folder.
 
-### ⛓️ Chained actions
-One rule, many steps, run in order:
-**Extract ZIP → Move the extracted files to `Projects/{Year}` → Send the ZIP to the Trash.**
-Also: Move, Copy, Rename (with tokens), Move to Trash.
+## Rule Recipes
 
-### 🧪 Dry-run before you trust it
-Hit **Test rule** to see exactly what *would* happen to every file — without touching anything.
+A recipe is a JSON file containing one or more rules. Export from **Rules → Share → Export all rules**, import with **Rules → Share → Import recipe**. Imported rules are disabled until you enable them, and recipes that point outside the watched folder are rejected.
 
-### ↩️ One-click Undo
-Every action is logged in the **Activity Log**. Made a mistake? Click **Undo** — even files sent to the Trash come back. RuleBox never overwrites a file: name clashes get `(1)`, `(2)`…
-
-<img src="docs/screenshots/activity-log.png" width="720" alt="Activity Log with Undo">
-
-### 🌗 Feels native everywhere
-Dark & light themes (or follow the system), system tray / menu bar icon, runs on startup, tiny CPU use while idle.
-
----
-
-## ⬇️ Download
-
-**No Python needed.** Grab the file for your system from the [**latest release**](https://github.com/Tommyprivi/RuleBox/releases/latest):
-
-| System | File | How to install |
-|---|---|---|
-| 🪟 **Windows 10/11** | `RuleBox-x.y.z-Windows-Setup.exe` | Double-click and follow the wizard (no admin rights needed) |
-| 🪟 Windows (portable) | `RuleBox-x.y.z-Windows-Portable.exe` | Just run it — nothing is installed |
-| 🍎 **macOS** (Apple Silicon / Intel) | `RuleBox-x.y.z-macOS-arm64.dmg` / `-x86_64.dmg` | Open the DMG, drag RuleBox to Applications |
-| 🐧 **Linux** (any distro) | `RuleBox-x.y.z-x86_64.AppImage` | `chmod +x RuleBox-*.AppImage` and run it |
-| 🐧 Debian / Ubuntu | `rulebox_x.y.z_amd64.deb` | `sudo apt install ./rulebox_*.deb` |
-
-> **First launch warnings** — RuleBox is free, so the builds are not signed with a paid certificate.
-> **Windows:** if SmartScreen appears, click *More info → Run anyway*.
-> **macOS:** right-click RuleBox in Applications → *Open* → *Open* (only the first time). For the global shortcut, allow RuleBox in *System Settings → Privacy & Security → Accessibility*.
-
----
-
-## 📦 Rule Recipes
-
-Recipes are shareable JSON files with ready-made rules. Three packs ship built in — open the **Recipes** page and click *Add to my rules*:
-
-| Pack | What it does |
+| Built-in pack | Contents |
 |---|---|
-| 🎓 **Student Pack** | Lecture slides, assignments & homework, research papers, course ZIPs (unzipped automatically) and screenshots each get their own place |
-| 💻 **Developer Pack** | Unpacks GitHub source archives, files installers, datasets, code snippets and fonts, and bins installers you no longer need |
-| 📷 **Photo Organizer** | Sorts photos by *date taken* (EXIF) into `Photos/2026/December`, splits RAW, iPhone shots, screenshots and videos |
-
-Share your own: **Rules → Share → Export all rules** (or *Export as recipe* from a single rule's menu), and anyone can import it with **Rules → Share → Import recipe**. Imported rules start *disabled* so you can review them first.
-
-<details>
-<summary><b>Example recipe file</b> (<code>receipts.rulebox.json</code>)</summary>
+| Student Pack | Lecture slides, assignments, research papers, course ZIPs, screenshots |
+| Developer Pack | GitHub source archives, installers, datasets, code snippets, fonts, stale installers |
+| Photo Organizer | Photos by date taken, RAW files, iPhone shots, screenshots, videos |
 
 ```json
 {
   "format": "rulebox-recipe",
   "version": 1,
-  "name": "Receipts & Invoices",
-  "description": "Files every invoice into a folder per year and month.",
-  "author": "you",
+  "name": "Invoices",
+  "description": "File invoices by year and month.",
   "rules": [
     {
       "name": "Invoices by content",
@@ -124,78 +103,54 @@ Share your own: **Rules → Share → Export all rules** (or *Export as recipe* 
         { "type": "rename", "pattern": "{date} {original_name}" },
         { "type": "move", "folder": "Documents/Invoices/{Year}/{Month}" }
       ]
-    },
-    {
-      "name": "Unzip downloads, then tidy up",
-      "match": "all",
-      "conditions": [{ "field": "extension", "operator": "is", "value": "zip" }],
-      "actions": [
-        { "type": "extract" },
-        { "type": "move_extracted", "folder": "Downloads/Unzipped/{Year}" },
-        { "type": "trash" }
-      ]
     }
   ]
 }
 ```
-</details>
 
-Made a great recipe? Open a pull request adding it to [`rulebox/recipes/`](rulebox/recipes) 💜
+Additional recipes are welcome in [`rulebox/recipes/`](rulebox/recipes).
 
----
+## Building from source
 
-## 🛠️ Build from source
+Requires Python 3.10 or newer.
 
-Requirements: **Python 3.10+** (3.12 recommended).
-
-```bash
+```sh
 git clone https://github.com/Tommyprivi/RuleBox.git
 cd RuleBox
 python -m venv .venv
-# Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 python main.py
 ```
 
-**Make the installers yourself**
-
-| System | Command | Output in `release/` |
+| Target | Command | Output (`release/`) |
 |---|---|---|
-| Windows | double-click **`build.bat`** | Setup `.exe` (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php): `winget install JRSoftware.InnoSetup`) + portable `.exe` |
+| Windows | `build.bat` | Installer and portable `.exe` (installer requires [Inno Setup 6](https://jrsoftware.org/isinfo.php)) |
 | Linux | `./build.sh` | `.AppImage`, `.deb`, `.tar.gz` |
-| macOS | `./build.sh` | `.dmg` + zipped `.app` |
+| macOS | `./build.sh` | `.dmg`, zipped `.app` |
 
-**Automatic releases:** push a tag and GitHub Actions builds all platforms and publishes a Release:
+Run the test suite with `pytest`. Regenerate the screenshots with `python scripts/screenshots.py`.
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+Pushing a tag `vX.Y.Z` triggers [the release workflow](.github/workflows/build.yml), which builds all platforms and publishes a GitHub Release.
 
-Run the tests with `pytest`.
+## FAQ
 
----
+**Does RuleBox send data anywhere?**
+No. There is no telemetry, no account and no network access; content matching runs locally.
 
-## ❓ FAQ
+**Are subfolders watched?**
+No. Only the folders you add are watched, so files RuleBox has already sorted into subfolders are left alone.
 
-**Is it really free?** Yes — MIT licensed, forever. No ads, no telemetry, no account.
+**Where is configuration stored?**
+`%APPDATA%\RuleBox` on Windows, `~/Library/Application Support/RuleBox` on macOS, `~/.config/rulebox` on Linux.
 
-**Does it upload my files anywhere?** Never. RuleBox works 100% offline; content matching happens on your computer.
+**Is RuleBox affiliated with Hazel?**
+No. It is an independent project.
 
-**Can it delete my files?** Only if you add a *Move to Trash* action — and even then they go to the system Trash and can be restored with Undo.
+## Contributing
 
-**Does it watch subfolders?** It watches the folders you add (not their subfolders), so files it has already sorted are left alone.
+Bug reports, recipes and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Where are my settings?** Windows `%APPDATA%\RuleBox`, macOS `~/Library/Application Support/RuleBox`, Linux `~/.config/rulebox`.
+## License
 
-**Is it affiliated with Hazel?** No. RuleBox is an independent project inspired by the idea of rule-based folder automation.
-
----
-
-## 🤝 Contributing
-
-Bug reports, recipes, translations and pull requests are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-If RuleBox saves you time, please **⭐ star the repo** — it really helps others find it.
-
-<div align="center"><sub>Made with 💜 by the RuleBox contributors · <a href="LICENSE">MIT License</a></sub></div>
+[MIT](LICENSE)

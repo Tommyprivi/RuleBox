@@ -247,3 +247,31 @@ def test_truncated_utf8_text_is_still_searchable(tmp_path, monkeypatch):
     f = tmp_path / "notes.txt"
     f.write_text("Invoice çççç more", encoding="utf-8")  # cut lands inside a 2-byte character
     assert extract_text(f).startswith("Invoice")
+
+
+# --- freedesktop (Linux) trash ----------------------------------------------- #
+def _fake_trash_item(trash_dir: Path, name: str, path_field: str) -> None:
+    (trash_dir / "files").mkdir(parents=True, exist_ok=True)
+    (trash_dir / "info").mkdir(parents=True, exist_ok=True)
+    (trash_dir / "files" / name).write_text("data")
+    (trash_dir / "info" / f"{name}.trashinfo").write_text(
+        f"[Trash Info]\nPath={path_field}\nDeletionDate=2026-12-05T10:00:00\n", encoding="utf-8")
+
+
+def test_freedesktop_restore_from_home_trash(tmp_path):
+    from rulebox.core import trash
+    original = tmp_path / "docs" / "My file.txt"
+    home_trash = tmp_path / "home-trash"
+    _fake_trash_item(home_trash, "My file.txt", str(original).replace(" ", "%20"))
+    restored = trash._restore_freedesktop(original, 0, [(home_trash, None)])
+    assert restored == original and original.read_text() == "data"
+
+
+def test_freedesktop_restore_from_other_drive_uses_relative_path(tmp_path):
+    from rulebox.core import trash
+    top = tmp_path / "usb"
+    original = top / "Downloads" / "a.zip"
+    drive_trash = top / ".Trash-1000"
+    _fake_trash_item(drive_trash, "a.zip", "Downloads/a.zip")  # spec: relative to the drive's top folder
+    restored = trash._restore_freedesktop(original, 0, [(tmp_path / "empty", None), (drive_trash, top)])
+    assert restored == original and not (drive_trash / "info" / "a.zip.trashinfo").exists()

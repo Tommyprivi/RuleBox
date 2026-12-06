@@ -1,6 +1,6 @@
 # Builds RuleBox for Windows, Linux and macOS.
-# - Every push / pull request: build + test, artifacts downloadable from the run page.
-# - Push a tag like v1.0.0: same builds, then a GitHub Release with all the files attached.
+#   push / pull request -> test + build, binaries downloadable from the run page
+#   push a tag "vX.Y.Z" -> same, then a GitHub Release with release notes and every binary attached
 name: Build
 
 on:
@@ -13,46 +13,54 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - { name: Windows, os: windows-latest }
           - { name: Linux, os: ubuntu-22.04 }
-          - { name: macOS (Apple Silicon), os: macos-14 }
+          - { name: macOS (Apple Silicon), os: macos-15 }
           - { name: macOS (Intel), os: macos-15-intel }
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
 
-      - name: Sync version with the tag
+      - name: Use the version from the tag
         if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
         run: |
           V="${GITHUB_REF_NAME#v}"
-          sed -i.bak "s/^APP_VERSION = .*/APP_VERSION = \"$V\"/" rulebox/__init__.py
-          sed -i.bak "s/^#define AppVersion .*/#define AppVersion \"$V\"/" installer/rulebox.iss
-          sed -i.bak "s/^set \"VERSION=.*\"/set \"VERSION=$V\"/" build.bat
           N="${V%%-*}"; T="${N//./, }, 0"
+          sed -i.bak "s/^APP_VERSION = [^\r]*/APP_VERSION = \"$V\"/" rulebox/__init__.py
+          sed -i.bak "s/^#define AppVersion [^\r]*/#define AppVersion \"$V\"/" installer/rulebox.iss
+          sed -i.bak "s/^set \"VERSION=[^\"]*\"/set \"VERSION=$V\"/" build.bat
           sed -i.bak -E "s/(filevers|prodvers)=\([0-9, ]+\)/\1=($T)/g; s/'(FileVersion|ProductVersion)', '[^']*'/'\1', '$V'/" version_info.txt
-          rm -f version_info.txt.bak rulebox/__init__.py.bak installer/rulebox.iss.bak build.bat.bak
+          rm -f rulebox/__init__.py.bak installer/rulebox.iss.bak build.bat.bak version_info.txt.bak
+          grep -n "APP_VERSION" rulebox/__init__.py
 
-      - name: Linux system libraries (Qt, AppImage)
+      - name: Linux system libraries
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+          sudo apt-get update -q
+          sudo apt-get install -yq libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
             libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
-            libxcb-xinerama0 libxcb-xfixes0 libdbus-1-3 libfuse2 file
+            libxcb-xinerama0 libxcb-xfixes0 libdbus-1-3 libfuse2 file build-essential linux-libc-dev
 
       - name: Inno Setup
         if: runner.os == 'Windows'
@@ -60,25 +68,52 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
 
-      - name: Build (Windows)
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt 2>&1 | tee ci.log
+
+      - name: Run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q -rf --tb=short 2>&1 | tee ci.log
+
+      - name: Build installers (Windows)
         if: runner.os == 'Windows'
-        shell: cmd
+        shell: pwsh
         env:
           RULEBOX_CI: "1"
+          RULEBOX_SKIP_TESTS: "1"
           PYTHON: python
-        run: build.bat
+        run: |
+          cmd /c build.bat 2>&1 | Tee-Object -FilePath ci.log
+          exit $LASTEXITCODE
 
-      - name: Build (Linux / macOS)
+      - name: Build installers (Linux / macOS)
         if: runner.os != 'Windows'
         env:
           QT_QPA_PLATFORM: offscreen
+          RULEBOX_SKIP_TESTS: "1"
+          PYTHON: python
         run: |
-          chmod +x build.sh
-          PYTHON=python ./build.sh
+          chmod +x build.sh packaging/linux/AppRun
+          ./build.sh 2>&1 | tee ci.log
 
-      - uses: actions/upload-artifact@v4
+      # The full log needs a GitHub login; an annotation is visible to everyone on the run page.
+      - name: Show the end of the log
+        if: failure()
+        run: |
+          python - <<'EOF'
+          from pathlib import Path
+          log = Path("ci.log")
+          lines = log.read_text(encoding="utf-8", errors="replace").splitlines()[-60:] if log.exists() else []
+          text = "\n".join(lines).replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print(f"::error title=Last lines of the log::{text}")
+          EOF
+
+      - uses: actions/upload-artifact@v5
         with:
-          name: RuleBox-${{ runner.os }}-${{ matrix.os }}
+          name: RuleBox-${{ matrix.os }}
           path: release/*
           if-no-files-found: error
 
@@ -88,16 +123,52 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write   # create the release and upload the binaries
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           path: release
           merge-multiple: true
-      - run: ls -lh release
+
+      - name: Write the release notes
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          ls -lh release
+          url="https://github.com/$REPO/releases/download/$TAG"
+          row() {  # row <label> <glob>
+            for f in release/$2; do [ -e "$f" ] || continue
+              n=$(basename "$f"); s=$(du -h "$f" | cut -f1)
+              echo "| $1 | [\`$n\`]($url/$n) | $s |"
+            done
+          }
+          {
+            echo "## Downloads"
+            echo
+            echo "| Platform | File | Size |"
+            echo "|---|---|---|"
+            row "Windows 10/11 (installer)" "*-Windows-Setup.exe"
+            row "Windows 10/11 (portable)" "*-Windows-Portable.exe"
+            row "macOS, Apple Silicon" "*-macOS-arm64.dmg"
+            row "macOS, Intel" "*-macOS-x86_64.dmg"
+            row "Linux (any distribution)" "*.AppImage"
+            row "Debian / Ubuntu" "*.deb"
+            row "Linux (archive)" "*-linux-*.tar.gz"
+            echo
+            echo "Builds are not code-signed. Windows: *More info → Run anyway* on the SmartScreen prompt."
+            echo "macOS: right-click RuleBox → *Open* the first time. Linux AppImage: \`chmod +x\` the file, then run it."
+            echo
+            echo "SHA-256 checksums are in \`SHA256SUMS.txt\`."
+          } > notes.md
+          (cd release && sha256sum * > SHA256SUMS.txt)
+          cat notes.md
+
       - uses: softprops/action-gh-release@v2
         with:
-          files: release/*
+          name: RuleBox ${{ github.ref_name }}
+          body_path: notes.md
           generate_release_notes: true
-          draft: false
+          files: release/*
+          fail_on_unmatched_files: true
           prerelease: ${{ contains(github.ref_name, '-') }}

@@ -223,13 +223,17 @@ def _text_match(op: str, haystack: str, needle: str) -> bool:
     return found if op == "contains" else not found if op == "not_contains" else False
 
 
+CLOCK_TOLERANCE = 120  # seconds
+
+
 def _age_match(op: str, stamp: float | None, c: Condition, now: float) -> bool:
     number = _to_float(c.value)
     if number is None or stamp is None:
         return False
     limit = number * TIME_UNITS.get(c.unit or "days", 86400)
     age = now - stamp
-    return age > limit if op == "older" else 0 <= age <= limit
+    # Allow a little clock jitter: a file stamped a moment "in the future" is still brand new.
+    return age > limit if op == "older" else -CLOCK_TOLERANCE <= age <= limit
 
 
 def condition_matches(c: Condition, path: Path, now: float | None = None) -> bool:

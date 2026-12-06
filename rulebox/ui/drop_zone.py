@@ -76,7 +76,7 @@ class DropZone(QWidget):
     # -- move the widget by dragging it ---------------------------------------- #
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
-            if QRectF(self.W - 30, 6, 24, 24).contains(e.position()):
+            if QRectF(self.W - 50, 18, 26, 26).contains(e.position()):
                 self.hide()
                 return
             self._drag_from = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
@@ -132,4 +132,4 @@ class DropZone(QWidget):
         p.setPen(QColor(c["muted"]))
         p.drawText(QRectF(inner.left(), inner.top() + 76, inner.width(), 18), Qt.AlignmentFlag.AlignCenter,
                    "using your active rules")
-        p.drawPixmap(int(self.W - 26), 12, icon_pixmap("x", c["faint"], 14))
+        p.drawPixmap(int(self.W - 44), 24, icon_pixmap("x", c["faint"], 14))  # inside the dashed area

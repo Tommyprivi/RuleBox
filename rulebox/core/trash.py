@@ -33,27 +33,54 @@ def _move_back(item: Path, original: Path) -> Path:
     return target
 
 
-def _restore_freedesktop(original: Path, deleted_after: float) -> Path:
-    """Linux (GNOME, KDE, …): ~/.local/share/Trash/{files,info}."""
-    trash = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "Trash"
-    info_dir, files_dir = trash / "info", trash / "files"
-    best: tuple[float, Path, Path] | None = None
+def _mount_point(path: Path) -> Path:
+    path = path.resolve()
+    dev = path.stat().st_dev
+    while path.parent != path and path.parent.stat().st_dev == dev:
+        path = path.parent
+    return path
+
+
+def _freedesktop_trash_dirs(original: Path) -> list[tuple[Path, Path | None]]:
+    """Home trash, plus the per-drive trash used for files on other disks: (trash dir, drive top or None)."""
+    home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "Trash"
+    dirs: list[tuple[Path, Path | None]] = [(home, None)]
     try:
-        infos = list(info_dir.glob("*.trashinfo"))
-    except OSError:
-        infos = []
-    for info in infos:
+        existing = original.parent
+        while not existing.exists() and existing != existing.parent:  # folder may have been removed
+            existing = existing.parent
+        top = _mount_point(existing)
+        uid = os.getuid()  # type: ignore[attr-defined]  (Linux only)
+        dirs += [(top / ".Trash" / str(uid), top), (top / f".Trash-{uid}", top)]
+    except (OSError, AttributeError):
+        pass
+    return dirs
+
+
+def _restore_freedesktop(original: Path, deleted_after: float,
+                         trash_dirs: list[tuple[Path, Path | None]] | None = None) -> Path:
+    """Linux (GNOME, KDE, …): {trash}/files + {trash}/info/*.trashinfo (freedesktop.org Trash spec)."""
+    best: tuple[float, Path, Path] | None = None
+    for trash, top in trash_dirs if trash_dirs is not None else _freedesktop_trash_dirs(original):
         try:
-            text = info.read_text(encoding="utf-8", errors="replace")
+            infos = list((trash / "info").glob("*.trashinfo"))
         except OSError:
             continue
-        fields = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
-        if unquote(fields.get("Path", "")) != str(original):
-            continue
-        stamp = info.stat().st_mtime
-        data = files_dir / info.name[: -len(".trashinfo")]
-        if data.exists() and stamp >= deleted_after - 120 and (best is None or stamp > best[0]):
-            best = (stamp, info, data)
+        for info in infos:
+            try:
+                text = info.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            fields = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+            recorded = Path(unquote(fields.get("Path", "")))
+            if top is not None and not recorded.is_absolute():
+                recorded = top / recorded  # per-drive trash stores paths relative to the drive
+            if recorded != original and recorded.resolve() != original.resolve():  # e.g. /home -> /var/home
+                continue
+            stamp = info.stat().st_mtime
+            data = trash / "files" / info.name[: -len(".trashinfo")]
+            if data.exists() and stamp >= deleted_after - 120 and (best is None or stamp > best[0]):
+                best = (stamp, info, data)
     if best is None:
         raise FileOpError(f"{original.name} is no longer in the Trash")
     restored = _move_back(best[2], original)

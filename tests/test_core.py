@@ -253,3 +253,11 @@ def test_config_roundtrip_and_corruption(tmp_path):
     assert again.setting("theme") == "dark"
     (tmp_path / "bad.json").write_text("{broken", encoding="utf-8")
     assert ConfigStore(tmp_path / "bad.json").snapshot()["rules"] == []
+
+
+def test_just_created_file_counts_as_recent_despite_clock_jitter(tmp_path):
+    # File timestamps can be a hair ahead of time.time(); that must still count as "within the last hour".
+    f = make(tmp_path, "new.log")
+    stamp = os.stat(f).st_mtime
+    rule = Rule(conditions=[Condition("modified", "newer", "1", "hours")])
+    assert rule_matches(rule, f, stamp - 0.001)

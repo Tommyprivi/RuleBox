@@ -18,8 +18,10 @@ VPY=.venv/bin/python
 "$VPY" -m pip install --quiet --upgrade pip
 "$VPY" -m pip install --quiet -r requirements-dev.txt
 
-echo "==> Running tests"
-QT_QPA_PLATFORM=offscreen "$VPY" -m pytest -q
+if [ -z "${RULEBOX_SKIP_TESTS:-}" ]; then
+  echo "==> Running tests"
+  QT_QPA_PLATFORM=offscreen "$VPY" -m pytest -q
+fi
 
 echo "==> PyInstaller"
 rm -rf build dist release
